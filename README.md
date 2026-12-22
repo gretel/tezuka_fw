@@ -90,7 +90,24 @@ Connect your board to a remote WireGuard server for secure remote access, config
 * Toggle **Enabled** to bring the tunnel up. Live status (handshake time, transfer, peer public key) is shown on the same card.
 * Routing follows whatever `AllowedIPs` your config specifies — a scoped value gives split-tunnel access to just that network, while `0.0.0.0/0` routes all device traffic through the tunnel.
 
-**Security note:** the pasted config is sent once and never redisplayed or echoed back over MQTT. That said, the Dashboard's default MQTT channel (port 9001) is unauthenticated on the local network by design, same as every other Dashboard control — treat the WireGuard private key like any other credential on an open network segment, and avoid exposing the device's management interface to untrusted networks.
+**Security note:** the pasted config is sent once and never redisplayed or echoed back over MQTT. That said, the Dashboard's default MQTT channel (port 9001) is unauthenticated on the local network by design, same as every other Dashboard control — treat the WireGuard private key like any other credential on an open network segment. On an untrusted network enable the hardening switch (see [Hardening (hostile LAN)](#hardening-hostile-lan)) so only WireGuard is reachable from the LAN.
+
+### Hardening (hostile LAN)
+
+Setting `hardening_enabled = 1` (U-Boot env / `config.txt` `[HARDENING]`) isolates the board from a hostile LAN with a dual-stack default-deny firewall:
+
+* LAN interfaces accept only WireGuard UDP (the `ListenPort` from `/mnt/jffs2/etc/wireguard/wg0.conf`, default 51820) plus DHCP replies and, for IPv6, ICMPv6 and DHCPv6 replies. `FORWARD` is dropped, `OUTPUT` stays accepted.
+* Over `wg0` only SSH (22), Dashboard (80/443), MQTT (1883, 9001, 9002) and IIO (30431) are accepted.
+* Services keep running unchanged; the firewall is the single enforcement point.
+* IPv6 stays on: when `enable_ipv6` is not set, hardened mode defaults it to `yes` (an explicit `enable_ipv6 = no` is honoured).
+
+Enable order: configure and verify WireGuard first (`wireguard_enabled=1`, `wg0.conf`, check `wg show` and a ping/SSH over `wg0`), then set `hardening_enabled = 1` via the MSD `config.txt` `[HARDENING]` section, `fw_setenv hardening_enabled 1` + reboot, or the Dashboard Network page **Hardening (hostile LAN)** toggle (refused unless WireGuard is up).
+
+Verify: from the LAN only the WireGuard UDP port answers on IPv4 and IPv6; `ssh root@<wg-ip>`, the Dashboard at `https://<wg-ip>/`, and `iio_info -u ip:<wg-ip>` all work; `nmap <wg-ip>` shows only 22/80/443/1883/9001/9002/30431.
+
+Recovery: on the serial console (`ttyPS0` or USB ACM `ttyGS0`) run `fw_setenv hardening_enabled 0 && reboot`, or edit the USB MSD `config.txt` `hardening_enabled = 0`, save, eject and reboot; the U-Boot console works too. If WireGuard is not configured when hardening is enabled the firewall still applies for safety and the boot log warns that only the serial console / MSD recovery paths remain.
+
+Incompatible scripts: `/root/dvb/mqtt_iptable.sh`, `mqtt_ifconfig.sh`, `initdvb.sh` and `qo100initdvb.sh` flush iptables; do not run them in hardened mode.
 
 ### Signal Classifier (experimental, work in progress)
 
