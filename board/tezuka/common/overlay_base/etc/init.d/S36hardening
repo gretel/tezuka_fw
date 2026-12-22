@@ -25,7 +25,7 @@ start() {
 	iptables -t nat -F
 	iptables -t mangle -F
 	if [ -d /proc/sys/net/ipv6 ]; then
-		ip6tables -t nat -F
+		ip6tables -t nat -L -n > /dev/null 2>&1 && ip6tables -t nat -F
 		ip6tables -t mangle -F
 	fi
 
