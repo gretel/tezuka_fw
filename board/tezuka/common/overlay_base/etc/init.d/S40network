@@ -57,11 +57,6 @@ create_system_files () {
 	DISABLE_USB_CONSOLE=$(fw_printenv -n disable_usb_console 2> /dev/null || echo off | tr -cd '[a-zA-Z0-9 \\/]._-')
 	ENABLE_IPV6=$(fw_printenv -n enable_ipv6 2> /dev/null || echo no | tr -cd '[a-zA-Z0-9 \\/]._-')
 
-	if [ "$ENABLE_IPV6" = "yes" ]; then
-		echo 0 > /proc/sys/net/ipv6/conf/all/disable_ipv6
-	else
-		echo 1 > /proc/sys/net/ipv6/conf/all/disable_ipv6
-	fi
 	TX_POWER_SAVE=$(fw_printenv -n tx_power_save 2> /dev/null || echo no | tr -cd '[a-zA-Z0-9 \\/]._-')
 
 	### /etc/udhcpd.conf ###
@@ -228,6 +223,11 @@ case "$1" in
 	/bin/hostname -F /etc/hostname
 	/sbin/ifup -a 2>&1 | logger
 	[ $? = 0 ] && echo "OK" || echo "FAIL"
+	if [ "$ENABLE_IPV6" = "yes" ]; then
+		/usr/sbin/ipv6_apply.sh on
+	else
+		/usr/sbin/ipv6_apply.sh off
+	fi
 	;;
   stop)
 	printf "Stopping network: "

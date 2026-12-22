@@ -1,0 +1,49 @@
+#!/bin/sh
+#
+# Enable or disable IPv6 at runtime and manage the DHCPv6 client on
+# interfaces configured with DHCP in /etc/network/interfaces.
+#
+
+IFAC=/etc/network/interfaces
+
+iface_is_dhcp () {
+	# true when iface is configured as DHCP in /etc/network/interfaces
+	[ -r "$IFAC" ] && awk -v i="$1" '$1 == "iface" && $2 == i && $3 == "inet" && $4 == "dhcp" { found = 1 } END { exit !found }' "$IFAC"
+}
+
+udhcpc6_running () {
+	pgrep -f "udhcpc6 .*-i $1" > /dev/null 2>&1
+}
+
+start_dhcp6 () {
+	iface="$1"
+	[ -d "/sys/class/net/$iface" ] || return 0
+	iface_is_dhcp "$iface" || return 0
+	udhcpc6_running "$iface" && return 0
+	udhcpc6 -i "$iface" -s /usr/share/udhcpc/default.script -b -p "/var/run/udhcpc6.$iface.pid"
+}
+
+case "$1" in
+  on)
+	if [ -d /proc/sys/net/ipv6 ]; then
+		echo 0 > /proc/sys/net/ipv6/conf/all/disable_ipv6
+		echo 0 > /proc/sys/net/ipv6/conf/default/disable_ipv6
+		for iface in eth0 wlan0; do
+			start_dhcp6 "$iface"
+		done
+	fi
+	;;
+  off)
+	pkill -f "udhcpc6 .*-i " > /dev/null 2>&1
+	if [ -d /proc/sys/net/ipv6 ]; then
+		echo 1 > /proc/sys/net/ipv6/conf/all/disable_ipv6
+		echo 1 > /proc/sys/net/ipv6/conf/default/disable_ipv6
+	fi
+	;;
+  *)
+	echo "Usage: $0 {on|off}"
+	exit 1
+	;;
+esac
+
+exit 0
