@@ -122,7 +122,7 @@ BR2_PACKAGE_LIBIIO_TESTS=y
 
 ##FISHBALL 7020_MINI
 BR2_LINUX_KERNEL_CUSTOM_CONFIG_FILE="$(BR2_EXTERNAL_PLUTOSDR_PATH)/board/tezuka/common/kernel/zynq_pluto_linux_mini_defconfig"
-BR2_LINUX_KERNEL_CONFIG_FRAGMENT_FILES="$(BR2_EXTERNAL_PLUTOSDR_PATH)/board/tezuka/fishball7010/kernel/fragment/frag1.config"
+BR2_LINUX_KERNEL_CONFIG_FRAGMENT_FILES="$(BR2_EXTERNAL_PLUTOSDR_PATH)/board/tezuka/fishball7010/kernel/fragment/frag1.config $(BR2_EXTERNAL_PLUTOSDR_PATH)/board/tezuka/common/kernel/netfilter.config"
 # fishball_mini_7020 only: no board here ever set a kernel compression
 # choice, so Buildroot silently defaulted every board to gzip. Switched
 # this one to lzma -- pure size win, no functional loss -- to help close
