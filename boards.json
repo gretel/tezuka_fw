@@ -8,7 +8,7 @@
   {"board": "fishball7020",       "defconfig": "fishball_maiasdr_7020_defconfig"},
   {"board": "fishball_sync_7020",  "defconfig": "fishball_sync_7020_defconfig"},
   {"board": "fishball_mini_7010", "defconfig": "fishball_mini_defconfig",      "artifact": "fishball"},
-  {"board": "fishball_mini_7020", "defconfig": "fishball_mini_7020_defconfig", "artifact": "fishball7020"},
+  {"board": "fishball_mini_7020", "defconfig": "fishball_mini_7020_defconfig"},
   {"board": "nano",               "defconfig": "nano_defconfig"},
   {"board": "plutoskyr2",         "defconfig": "plutoskyr2_defconfig"},
   {"board": "signalsdrpro",       "defconfig": "signalsdrpro_defconfig"},
