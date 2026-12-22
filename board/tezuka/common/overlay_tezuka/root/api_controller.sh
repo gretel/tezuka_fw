@@ -393,6 +393,7 @@ dump_data () {
 
   if [ "${FWENV[classifier_enabled]}" = "1" ]; then publish "classifier/enabled" on; else publish "classifier/enabled" off; fi
   if [ "${FWENV[enable_ipv6]}" = "yes" ]; then publish "network/ipv6" on; else publish "network/ipv6" off; fi
+  if [ "${FWENV[hardening_enabled]}" = "1" ]; then publish "hardening/enabled" on; else publish "hardening/enabled" off; fi
 
   # Reference clock status. On boards with the vctcxo_lock IP (VCXO_BASE
   # set at startup — see top of file), read real registers per
@@ -1141,6 +1142,25 @@ parse_cmd () {
         /usr/sbin/ipv6_apply.sh off
       fi
       publish_force "network/ipv6" "$val"
+    ;;
+    hardening/enabled)
+      [ "$val" = "on" ] || [ "$val" = "off" ] || return
+      if [ "$val" = "on" ]; then
+        if [ "$(fw_printenv -n wireguard_enabled 2>/dev/null)" != "1" ] || [ ! -d /sys/class/net/wg0 ]; then
+          publish_force "hardening/enabled" off
+          return
+        fi
+        fw_setenv hardening_enabled "1" 2>/dev/null &
+        publish_force "hardening/enabled" on
+        /etc/init.d/S36hardening start
+        if [ -z "$(fw_printenv -n enable_ipv6 2>/dev/null)" ]; then
+          /usr/sbin/ipv6_apply.sh on
+        fi
+      else
+        fw_setenv hardening_enabled "0" 2>/dev/null &
+        /etc/init.d/S36hardening stop
+        publish_force "hardening/enabled" off
+      fi
     ;;
     classifier/templates)
       # Same one-shot base64-over-MQTT transport as vpn/config, for the
