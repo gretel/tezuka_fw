@@ -392,6 +392,7 @@ dump_data () {
   publish_vpn_status
 
   if [ "${FWENV[classifier_enabled]}" = "1" ]; then publish "classifier/enabled" on; else publish "classifier/enabled" off; fi
+  if [ "${FWENV[enable_ipv6]}" = "yes" ]; then publish "network/ipv6" on; else publish "network/ipv6" off; fi
 
   # Reference clock status. On boards with the vctcxo_lock IP (VCXO_BASE
   # set at startup — see top of file), read real registers per
@@ -1129,6 +1130,17 @@ parse_cmd () {
         /etc/init.d/S61classifier stop
       fi
       publish_force "classifier/enabled" "$val"
+    ;;
+    network/ipv6)
+      [ "$val" = "on" ] || [ "$val" = "off" ] || return
+      if [ "$val" = "on" ]; then
+        fw_setenv enable_ipv6 yes 2>/dev/null &
+        /usr/sbin/ipv6_apply.sh on
+      else
+        fw_setenv enable_ipv6 no 2>/dev/null &
+        /usr/sbin/ipv6_apply.sh off
+      fi
+      publish_force "network/ipv6" "$val"
     ;;
     classifier/templates)
       # Same one-shot base64-over-MQTT transport as vpn/config, for the

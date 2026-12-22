@@ -669,6 +669,8 @@ function Network({ d }) {
   const [vpnConf, setVpnConf] = useS2('');
   useE2(() => { if (d.vpnEnabled != null) setVpnOn(d.vpnEnabled === 'on'); }, [d.vpnEnabled]);
   const vpnStatus = d.vpnStatus;
+  const [ipv6On, setIpv6On] = useS2(false);
+  useE2(() => { if (d.ipv6Enabled != null) setIpv6On(d.ipv6Enabled === 'on'); }, [d.ipv6Enabled]);
 
   return (
     <div className="page">
@@ -734,6 +736,12 @@ function Network({ d }) {
                 {vpnStatus.pubkey && <>{' · pubkey '}{vpnStatus.pubkey}</>}
               </span>
             )}
+          </Field>
+        </Card>
+
+        <Card title="IPv6" sub="SLAAC address + DHCPv6/DNS client" className="span-12">
+          <Field label="Enabled" hint="Enables IPv6 on the LAN interfaces with SLAAC and a DHCPv6/DNS client; required on v6-mostly networks.">
+            <Toggle on={ipv6On} onChange={(on) => { setIpv6On(on); d.publish('network/ipv6', on ? 'on' : 'off'); }} />
           </Field>
         </Card>
       </div>
