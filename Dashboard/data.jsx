@@ -119,6 +119,7 @@ function applyMqtt(prev, path, raw) {
     case 'vpn/enabled':                return { ...prev, vpnEnabled: raw };
     case 'vpn/status': try { return { ...prev, vpnStatus: JSON.parse(raw) }; } catch { return prev; }
     case 'classifier/enabled':         return { ...prev, classifierEnabled: raw };
+    case 'network/ipv6':               return { ...prev, ipv6Enabled: raw };
     case 'classifier/label':           return { ...prev, classifierLabel: raw };
     case 'classifier/confidence':      return { ...prev, classifierConfidence: raw };
     case 'classifier/freq_offset':     return { ...prev, classifierFreqOffset: raw };
@@ -190,7 +191,7 @@ function useLiveData(running = true) {
     gainTableConfig: null,
     kalibrateStatus: '', kalibrateChannels: [], kalibrateResultPpm: null, kalibrateResultPpb: null, kalibrateLog: [],
     gpsfix: null, gpsLocator: null,
-    vpnEnabled: null, vpnStatus: null,
+    vpnEnabled: null, vpnStatus: null, ipv6Enabled: null,
   }));
 
   // MQTT connection — ws://[hostname]:9001/mqtt  or  wss://[hostname]:9002/mqtt over HTTPS
