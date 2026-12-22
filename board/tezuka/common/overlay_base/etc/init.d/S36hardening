@@ -1,0 +1,125 @@
+#!/bin/sh
+#
+# Default-deny LAN firewall (IPv4 + IPv6) when hardening_enabled=1.
+# Only WireGuard UDP stays reachable from the LAN; over wg0 only SSH,
+# Dashboard, MQTT and IIO are accepted. Leave services untouched.
+#
+
+WG_CONF="/mnt/jffs2/etc/wireguard/wg0.conf"
+
+start() {
+	HARDENING=$(timeout 3 fw_printenv -n hardening_enabled 2>/dev/null)
+	if [ "$HARDENING" != "1" ]; then
+		echo "hardening: disabled"
+		return 0
+	fi
+
+	WG_PORT=$(sed -n 's/^[[:space:]]*ListenPort[[:space:]]*=[[:space:]]*\([0-9]*\).*/\1/p' "$WG_CONF" 2>/dev/null | head -n1)
+	case "$WG_PORT" in
+		''|*[!0-9]*) WG_PORT=51820 ;;
+	esac
+	if [ "$WG_PORT" -lt 1 ] || [ "$WG_PORT" -gt 65535 ]; then
+		WG_PORT=51820
+	fi
+
+	iptables -t nat -F
+	iptables -t mangle -F
+	if [ -d /proc/sys/net/ipv6 ]; then
+		ip6tables -t nat -F
+		ip6tables -t mangle -F
+	fi
+
+	if ! iptables-restore <<EOF
+*filter
+:INPUT DROP [0:0]
+:FORWARD DROP [0:0]
+:OUTPUT ACCEPT [0:0]
+-A INPUT -i lo -j ACCEPT
+-A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+-A INPUT -p udp --dport $WG_PORT -j ACCEPT
+-A INPUT -i eth0  -p udp --sport 67 --dport 68 -j ACCEPT
+-A INPUT -i wlan0 -p udp --sport 67 --dport 68 -j ACCEPT
+-A INPUT -i usb0  -p udp --sport 67 --dport 68 -j ACCEPT
+-A INPUT -i wg0 -p tcp --dport 22    -j ACCEPT
+-A INPUT -i wg0 -p tcp --dport 80    -j ACCEPT
+-A INPUT -i wg0 -p tcp --dport 443   -j ACCEPT
+-A INPUT -i wg0 -p tcp --dport 1883  -j ACCEPT
+-A INPUT -i wg0 -p tcp --dport 9001  -j ACCEPT
+-A INPUT -i wg0 -p tcp --dport 9002  -j ACCEPT
+-A INPUT -i wg0 -p tcp --dport 30431 -j ACCEPT
+COMMIT
+EOF
+	then
+		echo "hardening: iptables-restore failed" >&2
+		return 1
+	fi
+
+	if [ -d /proc/sys/net/ipv6 ]; then
+		if ! ip6tables-restore <<EOF
+*filter
+:INPUT DROP [0:0]
+:FORWARD DROP [0:0]
+:OUTPUT ACCEPT [0:0]
+-A INPUT -i lo -j ACCEPT
+-A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+-A INPUT -p udp --dport $WG_PORT -j ACCEPT
+-A INPUT -p ipv6-icmp -j ACCEPT
+-A INPUT -p udp --sport 547 --dport 546 -j ACCEPT
+-A INPUT -i wg0 -p tcp --dport 22    -j ACCEPT
+-A INPUT -i wg0 -p tcp --dport 80    -j ACCEPT
+-A INPUT -i wg0 -p tcp --dport 443   -j ACCEPT
+-A INPUT -i wg0 -p tcp --dport 1883  -j ACCEPT
+-A INPUT -i wg0 -p tcp --dport 9001  -j ACCEPT
+-A INPUT -i wg0 -p tcp --dport 9002  -j ACCEPT
+-A INPUT -i wg0 -p tcp --dport 30431 -j ACCEPT
+COMMIT
+EOF
+		then
+			echo "hardening: ip6tables-restore failed" >&2
+			return 1
+		fi
+	fi
+
+	if [ "$(timeout 3 fw_printenv -n wireguard_enabled 2>/dev/null)" != "1" ] || [ ! -f "$WG_CONF" ]; then
+		echo "hardening: WARNING: WireGuard is not configured, there is no network management path; use the serial console or USB MSD config.txt to recover"
+	fi
+
+	echo "hardening: enabled"
+}
+
+stop() {
+	iptables -F
+	iptables -P INPUT ACCEPT
+	iptables -P FORWARD ACCEPT
+	iptables -P OUTPUT ACCEPT
+	if [ -d /proc/sys/net/ipv6 ]; then
+		ip6tables -F
+		ip6tables -P INPUT ACCEPT
+		ip6tables -P FORWARD ACCEPT
+		ip6tables -P OUTPUT ACCEPT
+	fi
+	echo "hardening: disabled"
+}
+
+restart() {
+	stop
+	start
+}
+
+case "$1" in
+  start)
+	start
+	;;
+  stop)
+	stop
+	;;
+  restart)
+	restart
+	;;
+  *)
+	echo "Usage: $0 {start|stop|restart}"
+	exit 1
+	;;
+esac
+
+exit $?
