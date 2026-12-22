@@ -671,6 +671,8 @@ function Network({ d }) {
   const vpnStatus = d.vpnStatus;
   const [ipv6On, setIpv6On] = useS2(false);
   useE2(() => { if (d.ipv6Enabled != null) setIpv6On(d.ipv6Enabled === 'on'); }, [d.ipv6Enabled]);
+  const [hardeningOn, setHardeningOn] = useS2(false);
+  useE2(() => { if (d.hardeningEnabled != null) setHardeningOn(d.hardeningEnabled === 'on'); }, [d.hardeningEnabled]);
 
   return (
     <div className="page">
@@ -742,6 +744,22 @@ function Network({ d }) {
         <Card title="IPv6" sub="SLAAC address + DHCPv6/DNS client" className="span-12">
           <Field label="Enabled" hint="Enables IPv6 on the LAN interfaces with SLAAC and a DHCPv6/DNS client; required on v6-mostly networks.">
             <Toggle on={ipv6On} onChange={(on) => { setIpv6On(on); d.publish('network/ipv6', on ? 'on' : 'off'); }} />
+          </Field>
+        </Card>
+
+        <Card title="Hardening (hostile LAN)" sub="Dual-stack default-deny firewall" className="span-12">
+          <Field label="Enabled" hint={d.vpnEnabled === 'on' ? "Only WireGuard UDP stays reachable on the LAN; SSH, Dashboard, MQTT and IIO only over wg0. Recovery via serial console or MSD config.txt." : "Enable WireGuard first"}>
+            <Toggle on={hardeningOn} disabled={d.vpnEnabled !== 'on'}
+              onChange={(on) => {
+                if (on) {
+                  if (!window.confirm("Only WireGuard UDP stays reachable on the LAN. This page will disconnect until reopened at the WireGuard address. Enable hardening?")) return;
+                  setHardeningOn(true);
+                  d.publish('hardening/enabled', 'on');
+                } else {
+                  setHardeningOn(false);
+                  d.publish('hardening/enabled', 'off');
+                }
+              }} />
           </Field>
         </Card>
       </div>
