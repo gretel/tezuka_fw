@@ -20,7 +20,7 @@ start_dhcp6 () {
 	[ -d "/sys/class/net/$iface" ] || return 0
 	iface_is_dhcp "$iface" || return 0
 	udhcpc6_running "$iface" && return 0
-	udhcpc6 -i "$iface" -s /usr/share/udhcpc/default.script -b -p "/var/run/udhcpc6.$iface.pid"
+	udhcpc6 -i "$iface" -s /usr/share/udhcpc/default.script6 -b -p "/var/run/udhcpc6.$iface.pid" >/dev/null 2>&1 &
 }
 
 case "$1" in
@@ -35,6 +35,9 @@ case "$1" in
 	;;
   off)
 	pkill -f "udhcpc6 .*-i " > /dev/null 2>&1
+	for iface in eth0 wlan0; do
+		[ -x /usr/share/udhcpc/default.script6 ] && interface="$iface" /usr/share/udhcpc/default.script6 deconfig
+	done
 	if [ -d /proc/sys/net/ipv6 ]; then
 		echo 1 > /proc/sys/net/ipv6/conf/all/disable_ipv6
 		echo 1 > /proc/sys/net/ipv6/conf/default/disable_ipv6
