@@ -12,7 +12,8 @@ iface_is_dhcp () {
 }
 
 udhcpc6_running () {
-	pgrep -f "udhcpc6 .*-i $1" > /dev/null 2>&1
+	pidfile="/var/run/udhcpc6.$1.pid"
+	[ -f "$pidfile" ] && kill -0 "$(cat "$pidfile")" 2>/dev/null
 }
 
 start_dhcp6 () {
@@ -20,7 +21,7 @@ start_dhcp6 () {
 	[ -d "/sys/class/net/$iface" ] || return 0
 	iface_is_dhcp "$iface" || return 0
 	udhcpc6_running "$iface" && return 0
-	udhcpc6 -i "$iface" -s /usr/share/udhcpc/default.script6 -b -p "/var/run/udhcpc6.$iface.pid" >/dev/null 2>&1 &
+	udhcpc6 -i "$iface" -s /usr/share/udhcpc/default.script6 -l -b -p "/var/run/udhcpc6.$iface.pid" >/dev/null 2>&1 &
 }
 
 case "$1" in
@@ -34,7 +35,7 @@ case "$1" in
 	fi
 	;;
   off)
-	pkill -f "udhcpc6 .*-i " > /dev/null 2>&1
+	killall udhcpc6 > /dev/null 2>&1
 	for iface in eth0 wlan0; do
 		[ -x /usr/share/udhcpc/default.script6 ] && interface="$iface" /usr/share/udhcpc/default.script6 deconfig
 	done
