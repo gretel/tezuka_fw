@@ -2,9 +2,9 @@
 #
 # udhcpc6 hook script. DHCPv6 only supplies DNS (and a stateful address);
 # it must never touch the IPv4 address, routes or IPv4 DHCP entries in
-# /etc/resolv.conf. DHCPv6 DNS lines are tagged "# <iface>:v6" so only
-# those are removed on deconfig/renew, leaving static and IPv4 entries
-# intact.
+# /etc/resolv.conf. DHCPv6 DNS entries are prefixed with a "# <iface>:v6"
+# marker line so only those entries are removed on deconfig/renew,
+# leaving static and IPv4 entries intact.
 #
 
 ACTION="$1"
@@ -16,9 +16,18 @@ TAG="# ${interface}:v6"
 
 cleanup_dns () {
 	TMPFILE=$(mktemp)
-	grep -vE " ${interface}:v6$" "$RESOLV_CONF" > "$TMPFILE"
+	awk -v tag="$TAG" '
+		$0 == tag { skip = 1; next }
+		skip { skip = 0; next }
+		index($0, tag) && substr($0, length($0) - length(tag) + 1) == tag { next }
+		{ print }
+	' "$RESOLV_CONF" > "$TMPFILE"
 	cat "$TMPFILE" > "$RESOLV_CONF"
 	rm -f "$TMPFILE"
+}
+
+add_tagged () {
+	printf '%s\n%s\n' "$TAG" "$1" >> "$RESOLV_CONF"
 }
 
 case "$ACTION" in
@@ -32,9 +41,9 @@ case "$ACTION" in
 		cleanup_dns
 		search_list="$search"
 		[ -z "$search_list" ] && search_list="$domain"
-		[ -n "$search_list" ] && echo "search $search_list $TAG" >> "$RESOLV_CONF"
+		[ -n "$search_list" ] && add_tagged "search $search_list"
 		for i in $dns; do
-			echo "nameserver $i $TAG" >> "$RESOLV_CONF"
+			add_tagged "nameserver $i"
 		done
 		;;
 esac
