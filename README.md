@@ -92,6 +92,12 @@ Connect your board to a remote WireGuard server for secure remote access, config
 
 **Security note:** the pasted config is sent once and never redisplayed or echoed back over MQTT. That said, the Dashboard's default MQTT channel (port 9001) is unauthenticated on the local network by design, same as every other Dashboard control — treat the WireGuard private key like any other credential on an open network segment. On an untrusted network enable the hardening switch (see [Hardening (hostile LAN)](#hardening-hostile-lan)) so only WireGuard is reachable from the LAN.
 
+### IPv6
+
+IPv6 is off by default (`enable_ipv6` unset or `no` in `config.txt` `[TEZUKA]`); when `hardening_enabled = 1` it defaults to `yes` unless explicitly set to `no`. Toggle it at runtime from the Dashboard Network page **IPv6** card (MQTT `cmd/network/ipv6` `on`/`off`, state `state/network/ipv6`) or persist with `fw_setenv enable_ipv6 yes|no`.
+
+Enabling IPv6 sets `net.ipv6.conf.*.disable_ipv6 = 0` and starts a stateless DHCPv6 client (`udhcpc6 -l`) on DHCP-configured LAN interfaces for DNS; addresses and default routes come from router advertisements (SLAAC). DHCPv6 DNS entries are written to `/etc/resolv.conf` under a per-interface `# <iface>:v6` marker, so toggling IPv6 never touches IPv4 or static DNS entries.
+
 ### Hardening (hostile LAN)
 
 Setting `hardening_enabled = 1` (U-Boot env / `config.txt` `[HARDENING]`) isolates the board from a hostile LAN with a dual-stack default-deny firewall:
@@ -101,7 +107,7 @@ Setting `hardening_enabled = 1` (U-Boot env / `config.txt` `[HARDENING]`) isolat
 * Services keep running unchanged; the firewall is the single enforcement point.
 * IPv6 stays on: when `enable_ipv6` is not set, hardened mode defaults it to `yes` (an explicit `enable_ipv6 = no` is honoured).
 
-Enable order: configure and verify WireGuard first (`wireguard_enabled=1`, `wg0.conf`, check `wg show` and a ping/SSH over `wg0`), then set `hardening_enabled = 1` via the MSD `config.txt` `[HARDENING]` section, `fw_setenv hardening_enabled 1` + reboot, or the Dashboard Network page **Hardening (hostile LAN)** toggle (refused unless WireGuard is up).
+Enable order: configure and verify WireGuard first (`wireguard_enabled=1`, `wg0.conf`, check `wg show` and a ping/SSH over `wg0`), then set `hardening_enabled = 1` via the MSD `config.txt` `[HARDENING]` section, `fw_setenv hardening_enabled 1` + reboot, or the Dashboard Network page **Hardening (hostile LAN)** toggle (refused unless WireGuard is enabled and `wg0` exists). Turning hardening off reverts the implicit IPv6 default to off unless `enable_ipv6` is explicitly set.
 
 Verify: from the LAN only the WireGuard UDP port answers on IPv4 and IPv6; `ssh root@<wg-ip>`, the Dashboard at `https://<wg-ip>/`, and `iio_info -u ip:<wg-ip>` all work; `nmap <wg-ip>` shows only 22/80/443/1883/9001/9002/30431.
 
