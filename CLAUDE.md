@@ -89,6 +89,10 @@ Boot process: FSBL → U-Boot → Linux (ADI kernel fork) → rootfs (cpio.xz ra
 3. `overlay_maia` — Maia-SDR integration
 4. `overlay_iqengine` — IQEngine integration
 
+### IPv6 and hostile-LAN hardening
+
+IPv6 is off by default (`enable_ipv6` in U-Boot env / `config.txt` `[TEZUKA]`); `/usr/sbin/ipv6_apply.sh` toggles it at runtime (stateless `udhcpc6 -l`, hook `/usr/share/udhcpc/default.script6` tags DHCPv6 DNS entries in `/etc/resolv.conf` with `# <iface>:v6`). `hardening_enabled = 1` (`[HARDENING]`) starts `/etc/init.d/S36hardening`, a default-deny IPv4+IPv6 firewall leaving only WireGuard UDP and the wg0 allowlist reachable. Both are exposed on the Dashboard Network page via `cmd/network/ipv6` / `cmd/hardening/enabled` and `state/...`; `tools/test_ipv6_hardening.sh` smoke-tests both toggles against a live board.
+
 ### FPGA bitstream management
 
 Bitstreams are binary blobs stored in git at `board/tezuka/<board>/bitstream/maia-iio/system_top.xsa`. The `board-fpga` package extracts `system_top.bit` from the `.xsa` zip during build.
