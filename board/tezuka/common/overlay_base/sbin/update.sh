@@ -120,7 +120,7 @@ process_ini() {
 		echo "disable_usb_console $disable_usb_console" >> /opt/fw_set.tmp
 		echo "enable_ipv6 $enable_ipv6" >> /opt/fw_set.tmp
 		echo "tx_power_save $tx_power_save" >> /opt/fw_set.tmp
-		echo "hardening_enabled ${hardening_enabled:-0}" >> /opt/fw_set.tmp
+		[ -n "$hardening_enabled" ] && echo "hardening_enabled $hardening_enabled" >> /opt/fw_set.tmp
 		fw_setenv -s /opt/fw_set.tmp
 		rm /opt/fw_set.tmp
 		flash_indication_off
