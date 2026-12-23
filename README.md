@@ -102,7 +102,7 @@ Enabling IPv6 sets `net.ipv6.conf.*.disable_ipv6 = 0` and starts a stateless DHC
 
 Setting `hardening_enabled = 1` (U-Boot env / `config.txt` `[HARDENING]`) isolates the board from a hostile LAN with a dual-stack default-deny firewall:
 
-* LAN interfaces accept only WireGuard UDP (the `ListenPort` from `/mnt/jffs2/etc/wireguard/wg0.conf`, default 51820) plus DHCP replies and, for IPv6, ICMPv6 and DHCPv6 replies. `FORWARD` is dropped, `OUTPUT` stays accepted.
+* LAN interfaces accept only WireGuard UDP (the `ListenPort` from `/mnt/jffs2/etc/wireguard/wg0.conf`, default 51820) plus DHCP requests/replies and, for IPv6, ICMPv6 and DHCPv6 replies. `FORWARD` is dropped, `OUTPUT` stays accepted.
 * Over `wg0` only SSH (22), Dashboard (80/443), MQTT (1883, 9001, 9002) and IIO (30431) are accepted.
 * Services keep running unchanged; the firewall is the single enforcement point.
 * IPv6 stays on: when `enable_ipv6` is not set, hardened mode defaults it to `yes` (an explicit `enable_ipv6 = no` is honoured).
