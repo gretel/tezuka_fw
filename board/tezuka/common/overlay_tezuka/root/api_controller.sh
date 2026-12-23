@@ -1095,6 +1095,10 @@ parse_cmd () {
         fw_setenv wireguard_enabled "1" 2>/dev/null &
         /etc/init.d/S51wireguard start
       else
+        if [ "$(fw_printenv -n hardening_enabled 2>/dev/null)" = "1" ]; then
+          publish_force "vpn/enabled" "on"
+          return
+        fi
         fw_setenv wireguard_enabled "0" 2>/dev/null &
         /etc/init.d/S51wireguard stop
       fi
@@ -1137,10 +1141,10 @@ parse_cmd () {
     network/ipv6)
       [ "$val" = "on" ] || [ "$val" = "off" ] || return
       if [ "$val" = "on" ]; then
-        fw_setenv enable_ipv6 yes 2>/dev/null
+        fw_setenv enable_ipv6 yes 2>/dev/null || return
         /usr/sbin/ipv6_apply.sh on
       else
-        fw_setenv enable_ipv6 no 2>/dev/null
+        fw_setenv enable_ipv6 no 2>/dev/null || return
         /usr/sbin/ipv6_apply.sh off
       fi
       publish_force "network/ipv6" "$val"
@@ -1153,7 +1157,7 @@ parse_cmd () {
           return
         fi
         # fw_setenv must complete before S36hardening reads the env
-        fw_setenv hardening_enabled "1" 2>/dev/null
+        fw_setenv hardening_enabled "1" 2>/dev/null || { publish_force "hardening/enabled" off; return; }
         if ! /etc/init.d/S36hardening start; then
           fw_setenv hardening_enabled "0" 2>/dev/null
           publish_force "hardening/enabled" off
@@ -1164,7 +1168,7 @@ parse_cmd () {
           /usr/sbin/ipv6_apply.sh on
         fi
       else
-        fw_setenv hardening_enabled "0" 2>/dev/null
+        fw_setenv hardening_enabled "0" 2>/dev/null || { publish_force "hardening/enabled" on; return; }
         /etc/init.d/S36hardening stop
         if [ -z "$(fw_printenv -n enable_ipv6 2>/dev/null)" ]; then
           /usr/sbin/ipv6_apply.sh off

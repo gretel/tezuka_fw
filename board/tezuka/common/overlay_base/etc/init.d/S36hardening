@@ -37,7 +37,7 @@ start() {
 	iptables -t mangle -F
 	if [ -d /proc/sys/net/ipv6 ]; then
 		ip6tables -t nat -L -n > /dev/null 2>&1 && ip6tables -t nat -F
-		ip6tables -t mangle -F
+		ip6tables -t mangle -L -n > /dev/null 2>&1 && ip6tables -t mangle -F
 	fi
 
 	if ! iptables-restore <<EOF
@@ -102,11 +102,13 @@ EOF
 }
 
 stop() {
-	iptables -F
-	iptables -P INPUT ACCEPT
-	iptables -P FORWARD ACCEPT
-	iptables -P OUTPUT ACCEPT
-	if [ -d /proc/sys/net/ipv6 ]; then
+	if iptables -S INPUT 2>/dev/null | grep -q '^-P INPUT DROP'; then
+		iptables -F
+		iptables -P INPUT ACCEPT
+		iptables -P FORWARD ACCEPT
+		iptables -P OUTPUT ACCEPT
+	fi
+	if [ -d /proc/sys/net/ipv6 ] && ip6tables -S INPUT 2>/dev/null | grep -q '^-P INPUT DROP'; then
 		ip6tables -F
 		ip6tables -P INPUT ACCEPT
 		ip6tables -P FORWARD ACCEPT

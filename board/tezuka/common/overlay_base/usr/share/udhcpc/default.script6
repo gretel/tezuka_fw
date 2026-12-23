@@ -1,10 +1,10 @@
 #!/bin/sh
 #
-# udhcpc6 hook script. DHCPv6 only supplies DNS (and a stateful address);
-# it must never touch the IPv4 address, routes or IPv4 DHCP entries in
-# /etc/resolv.conf. DHCPv6 DNS entries are prefixed with a "# <iface>:v6"
-# marker line so only those entries are removed on deconfig/renew,
-# leaving static and IPv4 entries intact.
+# udhcpc6 hook script. DHCPv6 only supplies DNS; it must never touch the
+# IPv4 address, routes or IPv4 DHCP entries in /etc/resolv.conf. DHCPv6
+# DNS entries are prefixed with a "# <iface>:v6" marker line so only those
+# entries are removed on deconfig/renew, leaving static and IPv4 entries
+# intact.
 #
 
 ACTION="$1"
@@ -28,20 +28,17 @@ cleanup_dns () {
 }
 
 add_tagged () {
+	if [ -s "$RESOLV_CONF" ] && [ -n "$(tail -c 1 "$RESOLV_CONF")" ]; then
+		printf '\n' >> "$RESOLV_CONF"
+	fi
 	printf '%s\n%s\n' "$TAG" "$1" >> "$RESOLV_CONF"
 }
 
 case "$ACTION" in
 	deconfig)
-		if [ -n "$ipv6" ]; then
-			ip -6 addr del "$ipv6/128" dev "$interface" 2>/dev/null
-		fi
 		cleanup_dns
 		;;
 	renew|bound)
-		if [ -n "$ipv6" ]; then
-			ip -6 addr replace "$ipv6/128" dev "$interface"
-		fi
 		cleanup_dns
 		search_list="$search"
 		[ -z "$search_list" ] && search_list="$domain"
