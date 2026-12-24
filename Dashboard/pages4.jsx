@@ -432,14 +432,14 @@ const DOCS = {
         id: 'network',
         icon: 'network',
         title: 'Network',
-        desc: 'Network interface configuration and system throughput charts.',
+        desc: 'Network interface status and system throughput charts.',
         groups: [
           {
-            title: 'Interface tabs',
+            title: 'Network interface card',
             rows: [
-              ['LAN tab', 'Shows eth0 IP, mask, gateway, DNS, MAC, hostname from MQTT state/net/…'],
-              ['Wi-Fi tab', 'Placeholder for future wireless interface.'],
-              ['USB tab', 'Shows usb0 IP, mask, MAC — typical Pluto/Tezuka USB gadget address.'],
+              ['System', 'Read-only hostname, gateway, DNS and DNS (IPv6) from state/net/….'],
+              ['LAN (eth0)', 'IPv4 address, subnet mask, MAC and all assigned IPv6 addresses (global and link-local) from state/net/eth0/….'],
+              ['USB (usb0)', 'IPv4 address, subnet mask, MAC and all assigned IPv6 addresses from state/net/usb0/….'],
             ],
           },
           {
@@ -1163,14 +1163,14 @@ const DOCS = {
         id: 'network',
         icon: 'network',
         title: 'Réseau',
-        desc: 'Configuration des interfaces réseau et graphiques de débit système.',
+        desc: 'État des interfaces réseau et graphiques de débit système.',
         groups: [
           {
-            title: 'Onglets interface',
+            title: 'Carte Interface réseau',
             rows: [
-              ['LAN', 'Affiche IP eth0, masque, passerelle, DNS, MAC, nom d\'hôte depuis state/net/…'],
-              ['Wi-Fi', 'Réservé pour une future interface sans fil.'],
-              ['USB', 'Affiche IP usb0, masque, MAC — adresse USB gadget typique Tezuka.'],
+              ['Système', 'Nom d\'hôte, passerelle, DNS et DNS (IPv6) en lecture seule depuis state/net/….'],
+              ['LAN (eth0)', 'Adresse IPv4, masque, MAC et toutes les adresses IPv6 assignées (globales et link-local) depuis state/net/eth0/….'],
+              ['USB (usb0)', 'Adresse IPv4, masque, MAC et toutes les adresses IPv6 assignées depuis state/net/usb0/….'],
             ],
           },
           {

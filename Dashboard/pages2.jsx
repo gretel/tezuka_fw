@@ -652,15 +652,18 @@ function Versions({ ver }) {
 
 // ---- Network --------------------------------------------------------------
 function Network({ d }) {
-  const [tab, setTab] = useS2("usb");
   const net = d.net || {};
-  const iface = tab === "usb" ? "usb0" : tab === "lan" ? "eth0" : null;
-  const ip   = (iface && net[`${iface}/ip`])   || '—';
-  const mask = (iface && net[`${iface}/mask`]) || '—';
-  const mac  = (iface && net[`${iface}/mac`])  || '—';
-  const gw   = net['gateway']  || '—';
-  const dns  = net['dns']      || '—';
-  const host = net['hostname'] || '—';
+  const netVal = (v) => (v && v !== 'n/a') ? v : '—';
+  const netList = (v) => {
+    const s = netVal(v);
+    return s === '—' ? s : s.split(/,\s*/).join('\n');
+  };
+  const netField = (iface, key) => netVal(net[`${iface}/${key}`]);
+  const host = netVal(net['hostname']);
+  const gw = netVal(net['gateway']);
+  const dns = netVal(net['dns']);
+  const dns6 = netList(net['dns6']);
+  const mqttHost = netField('eth0', 'ip') !== '—' ? netField('eth0', 'ip') : netField('usb0', 'ip');
 
   // VPN (WireGuard) — vpnConf is a write-only local buffer: it is sent once
   // as base64 over cmd/vpn/config and cleared, and is never populated from
@@ -673,29 +676,45 @@ function Network({ d }) {
   return (
     <div className="page">
       <div className="grid-12">
-        <Card title="Network interface" className="span-7">
-          <div className="tabs">
-            {[["lan", "LAN"], ["wifi", "Wi-Fi"], ["usb", "USB"]].map(([k, l]) => (
-              <button key={k} className={tab === k ? "tab-on" : ""} onClick={() => setTab(k)}>{l}</button>
-            ))}
-          </div>
-          <div className="form-grid mt">
-            <Field label="IP address"><TextInput value={ip} onChange={() => {}} /></Field>
-            <Field label="Subnet mask"><TextInput value={mask} onChange={() => {}} /></Field>
-            <Field label="Gateway"><TextInput value={gw} onChange={() => {}} /></Field>
-            <Field label="DNS"><TextInput value={dns} onChange={() => {}} /></Field>
-            <Field label="MAC"><TextInput value={mac} onChange={() => {}} /></Field>
-            <Field label="Hostname"><TextInput value={host} onChange={() => {}} /></Field>
+        <Card title="Network interface" sub="System, LAN and USB addressing" className="span-7">
+          <div className="net-groups">
+            <div>
+              <div className="net-group-title">LAN · eth0</div>
+              <div className="kv-grid cols-3">
+                <div className="kv"><span>IPv4 address</span><b className="mono net-val">{netField('eth0', 'ip')}</b></div>
+                <div className="kv"><span>Subnet mask</span><b className="mono net-val">{netField('eth0', 'mask')}</b></div>
+                <div className="kv"><span>MAC address</span><b className="mono net-val">{netField('eth0', 'mac')}</b></div>
+                <div className="kv wide"><span>IPv6 addresses</span><b className="mono net-val">{netList(net['eth0/ip6'])}</b></div>
+              </div>
+            </div>
+            <div>
+              <div className="net-group-title">USB · usb0</div>
+              <div className="kv-grid cols-3">
+                <div className="kv"><span>IPv4 address</span><b className="mono net-val">{netField('usb0', 'ip')}</b></div>
+                <div className="kv"><span>Subnet mask</span><b className="mono net-val">{netField('usb0', 'mask')}</b></div>
+                <div className="kv"><span>MAC address</span><b className="mono net-val">{netField('usb0', 'mac')}</b></div>
+                <div className="kv wide"><span>IPv6 addresses</span><b className="mono net-val">{netList(net['usb0/ip6'])}</b></div>
+              </div>
+            </div>
+            <div>
+              <div className="net-group-title">System</div>
+              <div className="kv-grid">
+                <div className="kv"><span>Hostname</span><b className="mono net-val">{host}</b></div>
+                <div className="kv"><span>Gateway</span><b className="mono net-val">{gw}</b></div>
+                <div className="kv"><span>DNS</span><b className="mono net-val">{dns}</b></div>
+                <div className="kv"><span>DNS (IPv6)</span><b className="mono net-val">{dns6}</b></div>
+              </div>
+            </div>
           </div>
         </Card>
 
         <div className="span-5 tile-stack">
           <Card title="MQTT broker">
-            <div className="form-grid">
-              <Field label="Host"><TextInput value={ip !== '—' ? ip : '—'} onChange={() => {}} /></Field>
-              <Field label="Port"><TextInput value="1883" onChange={() => {}} /></Field>
+            <div className="kv-grid">
+              <div className="kv"><span>Host</span><b className="mono net-val">{mqttHost}</b></div>
+              <div className="kv"><span>Port</span><b className="mono net-val">1883</b></div>
+              <div className="kv wide"><span>Base topic</span><b className="mono net-val">state/#</b></div>
             </div>
-            <Field label="Base topic"><TextInput value="state/#" onChange={() => {}} /></Field>
             <div className="mqtt-status"><Pill tone={d.mqtt ? "ok" : "warn"} dot>{d.mqtt ? "Connected" : "Offline"}</Pill><span className="dim mono">{d.mqttHost || '—'}</span></div>
           </Card>
         </div>

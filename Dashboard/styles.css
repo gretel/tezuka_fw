@@ -326,9 +326,15 @@ body {
 
 /* ---- KV grid + notes ---- */
 .kv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border-soft); border: 1px solid var(--border-soft); border-radius: var(--r-sm); overflow: hidden; }
+.kv-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .kv { background: var(--panel); padding: 12px 14px; }
+.kv.wide { grid-column: 1 / -1; }
 .kv span { display: block; font-size: 11.5px; color: var(--dim-2); margin-bottom: 3px; }
 .kv b { font-size: 14px; font-weight: 600; }
+.kv b.net-val { display: block; font-size: 12.5px; font-weight: 500; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+.net-groups { display: flex; flex-direction: column; gap: 16px; }
+.net-group-title { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim-2); margin-bottom: 8px; }
+@media (max-width: 760px) { .kv-grid.cols-3 { grid-template-columns: 1fr 1fr; } }
 .info-note { display: flex; gap: 10px; margin-top: 18px; padding: 12px 14px; background: var(--inset); border-radius: var(--r-sm); color: var(--dim); }
 .info-note p { margin: 0; font-size: 12.5px; line-height: 1.5; }
 .info-note svg { flex-shrink: 0; margin-top: 2px; color: var(--accent); }

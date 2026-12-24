@@ -448,13 +448,13 @@ Colonnes : Component · Version · Notes · Pill (current/info)
 
 ### Carte Network interface (7/12 colonnes)
 
-Onglets **LAN** / **Wi-Fi** / **USB**  
-Champs éditables (données live MQTT) :
-- IP address · Subnet mask · Gateway · DNS · MAC · Hostname
+Vue lecture seule, sans onglets :
+- **LAN · eth0** et **USB · usb0** : IPv4 address · Subnet mask · MAC address · IPv6 addresses (toutes les adresses assignées)
+- **System** : Hostname · Gateway · DNS · DNS (IPv6)
 
 ### Carte MQTT broker (5/12 colonnes, colonne droite)
 
-- Host · Port (1883) · Base topic (`state/#`)
+- Host · Port (1883) · Base topic (`state/#`) en lecture seule
 - Pill de statut Connected/Offline + hôte MQTT
 
 ### Carte Service ports (5/12 colonnes)
