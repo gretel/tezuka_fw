@@ -36,6 +36,12 @@ case "$1" in
 	;;
   off)
 	killall udhcpc6 > /dev/null 2>&1
+	i=0
+	while pgrep -x udhcpc6 > /dev/null 2>&1 && [ "$i" -lt 50 ]; do
+		sleep 0.1
+		i=$((i + 1))
+	done
+	killall -9 udhcpc6 > /dev/null 2>&1
 	rm -f /var/run/udhcpc6.*.pid
 	for iface in eth0 wlan0; do
 		[ -x /usr/share/udhcpc/default.script6 ] && interface="$iface" /usr/share/udhcpc/default.script6 deconfig

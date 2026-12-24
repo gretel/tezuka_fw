@@ -117,9 +117,10 @@ process_ini() {
 		echo "nfs_server $nfs_server" >> /opt/fw_set.tmp
 		echo "force_model $force_model" >> /opt/fw_set.tmp
 		echo "disable_usb_console $disable_usb_console" >> /opt/fw_set.tmp
-		echo "enable_ipv6 $enable_ipv6" >> /opt/fw_set.tmp
+		[ -n "$enable_ipv6" ] && echo "enable_ipv6 $enable_ipv6" >> /opt/fw_set.tmp
 		echo "tx_power_save $tx_power_save" >> /opt/fw_set.tmp
 		fw_setenv -s /opt/fw_set.tmp
+		[ -z "$enable_ipv6" ] && fw_setenv enable_ipv6
 		rm /opt/fw_set.tmp
 		flash_indication_off
 		touch /mnt/msd/SUCCESS_ENV_UPDATE

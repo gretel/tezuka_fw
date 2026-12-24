@@ -55,7 +55,20 @@ create_system_files () {
 	NFS_SERVER=$(fw_printenv -n nfs_server 2> /dev/null | tr -cd '[a-zA-Z0-9 \\/:]._-')
 	FORCE_MODEL=$(fw_printenv -n force_model 2> /dev/null || echo off | tr -cd '[a-zA-Z0-9 \\/]._-')
 	DISABLE_USB_CONSOLE=$(fw_printenv -n disable_usb_console 2> /dev/null || echo off | tr -cd '[a-zA-Z0-9 \\/]._-')
-	ENABLE_IPV6=$(fw_printenv -n enable_ipv6 2> /dev/null || echo no | tr -cd '[a-zA-Z0-9 \\/]._-')
+	ENABLE_IPV6_ENV=$(fw_printenv -n enable_ipv6 2> /dev/null | tr -cd '[a-zA-Z0-9 \\/]._-')
+	ENABLE_IPV6="$ENABLE_IPV6_ENV"
+	[ -z "$ENABLE_IPV6" ] && ENABLE_IPV6=no
+	# Apply the IPv6 on/off decision before ifup -a brings interfaces up;
+	# ipv6_apply.sh only manages the udhcpc6 client and DNS cleanup later.
+	if [ -d /proc/sys/net/ipv6 ]; then
+		if [ "$ENABLE_IPV6" = "yes" ]; then
+			echo 0 > /proc/sys/net/ipv6/conf/all/disable_ipv6
+			echo 0 > /proc/sys/net/ipv6/conf/default/disable_ipv6
+		else
+			echo 1 > /proc/sys/net/ipv6/conf/all/disable_ipv6
+			echo 1 > /proc/sys/net/ipv6/conf/default/disable_ipv6
+		fi
+	fi
 
 	TX_POWER_SAVE=$(fw_printenv -n tx_power_save 2> /dev/null || echo no | tr -cd '[a-zA-Z0-9 \\/]._-')
 
@@ -204,7 +217,7 @@ create_system_files () {
 	printf "nfs_server = %s%s\n" "$NFS_SERVER" "$CR" >> $CONF
 	printf "force_model = %s%s\n" "$FORCE_MODEL" "$CR" >> $CONF
 	printf "disable_usb_console = %s%s\n" "$DISABLE_USB_CONSOLE" "$CR" >> $CONF
-	printf "enable_ipv6 = %s%s\n" "$ENABLE_IPV6" "$CR" >> $CONF
+	printf "enable_ipv6 = %s%s\n" "$ENABLE_IPV6_ENV" "$CR" >> $CONF
 	printf "tx_power_save = %s%s\n" "$TX_POWER_SAVE" "$CR" >> $CONF
 	printf "%s\n" "$CR" >> $CONF
 	### /root/info.html — static USB-MSD info page, NOT the live Dashboard
