@@ -119,6 +119,7 @@ function applyMqtt(prev, path, raw) {
     case 'vpn/enabled':                return { ...prev, vpnEnabled: raw };
     case 'vpn/status': try { return { ...prev, vpnStatus: JSON.parse(raw) }; } catch { return prev; }
     case 'classifier/enabled':         return { ...prev, classifierEnabled: raw };
+    case 'hardening/enabled':          return { ...prev, hardeningEnabled: raw };
     case 'classifier/label':           return { ...prev, classifierLabel: raw };
     case 'classifier/confidence':      return { ...prev, classifierConfidence: raw };
     case 'classifier/freq_offset':     return { ...prev, classifierFreqOffset: raw };
@@ -190,7 +191,7 @@ function useLiveData(running = true) {
     gainTableConfig: null,
     kalibrateStatus: '', kalibrateChannels: [], kalibrateResultPpm: null, kalibrateResultPpb: null, kalibrateLog: [],
     gpsfix: null, gpsLocator: null,
-    vpnEnabled: null, vpnStatus: null,
+    vpnEnabled: null, vpnStatus: null, hardeningEnabled: null,
   }));
 
   // MQTT connection — ws://[hostname]:9001/mqtt  or  wss://[hostname]:9002/mqtt over HTTPS
@@ -306,9 +307,9 @@ function Pill({ tone = "neutral", children, dot }) {
   return <span className={`pill pill-${tone}`}>{dot && <i className="pill-dot" />}{children}</span>;
 }
 
-function Toggle({ on, onChange, labels = ["OFF", "ON"] }) {
+function Toggle({ on, onChange, labels = ["OFF", "ON"], disabled = false }) {
   return (
-    <button className={`toggle ${on ? "on" : ""}`} onClick={() => onChange(!on)} type="button">
+    <button className={`toggle ${on ? "on" : ""}`} onClick={() => { if (!disabled) onChange(!on); }} type="button" disabled={disabled}>
       <span className="toggle-track"><span className="toggle-knob" /></span>
       <span className="toggle-text">{on ? labels[1] : labels[0]}</span>
     </button>

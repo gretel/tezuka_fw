@@ -669,6 +669,8 @@ function Network({ d }) {
   const [vpnConf, setVpnConf] = useS2('');
   useE2(() => { if (d.vpnEnabled != null) setVpnOn(d.vpnEnabled === 'on'); }, [d.vpnEnabled]);
   const vpnStatus = d.vpnStatus;
+  const [hardeningOn, setHardeningOn] = useS2(false);
+  useE2(() => { if (d.hardeningEnabled != null) setHardeningOn(d.hardeningEnabled === 'on'); }, [d.hardeningEnabled]);
 
   return (
     <div className="page">
@@ -734,6 +736,22 @@ function Network({ d }) {
                 {vpnStatus.pubkey && <>{' · pubkey '}{vpnStatus.pubkey}</>}
               </span>
             )}
+          </Field>
+        </Card>
+
+        <Card title="Hardening (hostile LAN)" sub="Dual-stack default-deny firewall" className="span-12">
+          <Field label="Enabled" hint={d.vpnEnabled === 'on' ? "Only WireGuard UDP stays reachable on the LAN; SSH, Dashboard, MQTT and IIO only over wg0. Recovery via serial console or MSD config.txt." : "Enable WireGuard first"}>
+            <Toggle on={hardeningOn} disabled={d.vpnEnabled !== 'on'}
+              onChange={(on) => {
+                if (on) {
+                  if (!window.confirm("Only WireGuard UDP stays reachable on the LAN. This page will disconnect until reopened at the WireGuard address. Enable hardening?")) return;
+                  setHardeningOn(true);
+                  d.publish('hardening/enabled', 'on');
+                } else {
+                  setHardeningOn(false);
+                  d.publish('hardening/enabled', 'off');
+                }
+              }} />
           </Field>
         </Card>
       </div>
