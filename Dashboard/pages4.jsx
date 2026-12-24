@@ -443,6 +443,12 @@ const DOCS = {
             ],
           },
           {
+            title: 'IPv6 card',
+            rows: [
+              ['Enabled toggle', 'Enables IPv6 on LAN interfaces via SLAAC and a stateless DHCPv6 client for DNS.'],
+            ],
+          },
+          {
             title: 'MQTT broker card',
             rows: [
               ['Host / Port', 'Broker IP and port (1883).'],
@@ -1171,6 +1177,12 @@ const DOCS = {
               ['LAN', 'Affiche IP eth0, masque, passerelle, DNS, MAC, nom d\'hôte depuis state/net/…'],
               ['Wi-Fi', 'Réservé pour une future interface sans fil.'],
               ['USB', 'Affiche IP usb0, masque, MAC — adresse USB gadget typique Tezuka.'],
+            ],
+          },
+          {
+            title: 'Carte IPv6',
+            rows: [
+              ['Interrupteur Enabled', 'Active IPv6 sur les interfaces LAN via SLAAC et un client DHCPv6 sans état pour le DNS.'],
             ],
           },
           {

@@ -89,6 +89,10 @@ Boot process: FSBL → U-Boot → Linux (ADI kernel fork) → rootfs (cpio.xz ra
 3. `overlay_maia` — Maia-SDR integration
 4. `overlay_iqengine` — IQEngine integration
 
+### IPv6
+
+IPv6 is off by default (`enable_ipv6` in U-Boot env / `config.txt` `[TEZUKA]`); `/usr/sbin/ipv6_apply.sh` toggles it at runtime (stateless `udhcpc6 -l`, hook `/usr/share/udhcpc/default.script6` tags DHCPv6 DNS entries in `/etc/resolv.conf` with `# <iface>:v6`). Exposed on the Dashboard Network page via `cmd/network/ipv6` / `state/network/ipv6`; `tools/test_ipv6.sh` smoke-tests the toggle against a live board.
+
 ### FPGA bitstream management
 
 Bitstreams are binary blobs stored in git at `board/tezuka/<board>/bitstream/maia-iio/system_top.xsa`. The `board-fpga` package extracts `system_top.bit` from the `.xsa` zip during build.

@@ -457,6 +457,10 @@ Champs éditables (données live MQTT) :
 - Host · Port (1883) · Base topic (`state/#`)
 - Pill de statut Connected/Offline + hôte MQTT
 
+### Carte IPv6 (12/12 colonnes)
+
+- Toggle **Enabled** (SLAAC + client DHCPv6 pour DNS)
+
 ### Carte Service ports (5/12 colonnes)
 
 Tableau : HTTP 80 · RTSP 554 · RTMP 1935 · SSH 22 · MQTT 1883

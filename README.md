@@ -92,6 +92,12 @@ Connect your board to a remote WireGuard server for secure remote access, config
 
 **Security note:** the pasted config is sent once and never redisplayed or echoed back over MQTT. That said, the Dashboard's default MQTT channel (port 9001) is unauthenticated on the local network by design, same as every other Dashboard control — treat the WireGuard private key like any other credential on an open network segment, and avoid exposing the device's management interface to untrusted networks.
 
+### IPv6
+
+IPv6 is off by default (`enable_ipv6` unset or `no` in `config.txt` `[TEZUKA]`). Toggle it at runtime from the Dashboard Network page **IPv6** card (MQTT `cmd/network/ipv6` `on`/`off`, state `state/network/ipv6`) or persist with `fw_setenv enable_ipv6 yes|no`; leaving `enable_ipv6` blank in the MSD `config.txt` removes the override from U-Boot env.
+
+Enabling IPv6 sets `net.ipv6.conf.*.disable_ipv6 = 0` and starts a stateless DHCPv6 client (`udhcpc6 -l`) on DHCP-configured LAN interfaces for DNS; addresses and default routes come from router advertisements (SLAAC). DHCPv6 DNS entries are written to `/etc/resolv.conf` under a per-interface `# <iface>:v6` marker, so toggling IPv6 never touches IPv4 or static DNS entries. Verify against a live board with `BOARD_IP=<ip> tools/test_ipv6.sh`.
+
 ### Signal Classifier (experimental, work in progress)
 
 > **Status:** experimental. The pipeline is cross-compiled and exercised under `qemu-arm-static`, and the correlation math is unit-tested directly, but it has not yet been run end-to-end against a real signal on real hardware — see [Known limitations](#known-limitations) below before relying on it for anything.
