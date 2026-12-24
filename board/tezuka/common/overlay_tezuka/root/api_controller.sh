@@ -336,18 +336,102 @@ prefix_to_mask () {
 # intentionally never read here. The device's own public key comes from the
 # separate "wg show <iface> public-key" call instead, and on the one peer
 # line we keep, field 2 (preshared-key) is explicitly discarded.
-publish_vpn_status () {
-  local up=0 pubkey="" peer_pubkey="" endpoint="" allowed_ips="" handshake=0 rx=0 tx=0 _psk _keepalive
-  if [ -e /sys/class/net/wg0 ]; then
-    up=1
-    pubkey=$(wg show wg0 public-key 2>/dev/null)
-    read -r peer_pubkey _psk endpoint allowed_ips handshake rx tx _keepalive \
-      < <(wg show wg0 dump 2>/dev/null | tail -n +2 | head -1)
+WG_HANDSHAKE_MAX_AGE=180
+HARDENING_DEADMAN_SECS=180
+HARDENING_ARM_FILE="/tmp/hardening_arm"
+HARDENING_WD_PID="/tmp/hardening_wd.pid"
+
+# Read the first peer line of `wg show wg0 dump` into globals. Never touches
+# the interface line (which carries the private key). Returns 1 when wg0 is
+# absent or has no peer.
+wg_peer_stats () {
+  WG_PEER=""; WG_ENDPOINT=""; WG_ALLOWED=""; WG_HS=0; WG_RX=0; WG_TX=0
+  [ -e /sys/class/net/wg0 ] || return 1
+  local _psk _keepalive
+  read -r WG_PEER _psk WG_ENDPOINT WG_ALLOWED WG_HS WG_RX WG_TX _keepalive \
+    < <(wg show wg0 dump 2>/dev/null | tail -n +2 | head -1)
+  case "$WG_HS" in ''|*[!0-9]*) WG_HS=0 ;; esac
+  case "$WG_RX" in ''|*[!0-9]*) WG_RX=0 ;; esac
+  case "$WG_TX" in ''|*[!0-9]*) WG_TX=0 ;; esac
+  [ -n "$WG_PEER" ]
+}
+
+# A recent authenticated handshake proves the peer is reachable with the
+# current keys (it requires a valid reply from the endpoint). Interface
+# existence alone does not: wg-quick up succeeds with a wrong key, no peer,
+# or an unreachable endpoint. The dead-man timer separately requires tunnel
+# traffic after enabling.
+wg_stats_fresh () {
+  local hs=$1 now
+  [ "$hs" -gt 0 ] || return 1
+  now=$(date +%s)
+  [ "$(( now - hs ))" -le "$WG_HANDSHAKE_MAX_AGE" ]
+}
+
+wg_tunnel_ready () {
+  wg_peer_stats || return 1
+  wg_stats_fresh "$WG_HS"
+}
+
+# Dead-man watchdog for runtime hardening enable: if no new WireGuard
+# handshake or received bytes appear within HARDENING_DEADMAN_SECS, lift the
+# firewall and clear hardening_enabled so a broken/idle tunnel cannot leave
+# the board locked out until a physical recovery.
+disarm_hardening_deadman () {
+  local pid
+  rm -f "$HARDENING_ARM_FILE"
+  if [ -r "$HARDENING_WD_PID" ]; then
+    pid=$(<"$HARDENING_WD_PID")
+    [ -n "$pid" ] && kill "$pid" 2>/dev/null
+    rm -f "$HARDENING_WD_PID"
   fi
-  local json upb=false
+}
+
+arm_hardening_deadman () {
+  local hs=$1 rx=$2 token
+  token="$(date +%s)-$$-$RANDOM"
+  disarm_hardening_deadman
+  printf '%s %s %s\n' "$token" "$hs" "$rx" > "$HARDENING_ARM_FILE"
+  (
+    sleep "$HARDENING_DEADMAN_SECS"
+    [ "$(cat "$HARDENING_ARM_FILE" 2>/dev/null)" = "$token $hs $rx" ] || exit 0
+    if [ "$(timeout 3 fw_printenv -n hardening_enabled 2>/dev/null)" != "1" ]; then
+      rm -f "$HARDENING_ARM_FILE" "$HARDENING_WD_PID"
+      exit 0
+    fi
+    if wg_peer_stats && { [ "$WG_HS" -gt "$hs" ] || [ "$WG_RX" -gt "$rx" ]; }; then
+      rm -f "$HARDENING_ARM_FILE" "$HARDENING_WD_PID"
+      exit 0
+    fi
+    timeout 3 fw_setenv hardening_enabled "0" 2>/dev/null
+    /etc/init.d/S36hardening stop >/dev/null 2>&1
+    if [ -z "$(timeout 3 fw_printenv -n enable_ipv6 2>/dev/null)" ] && [ -x /usr/sbin/ipv6_apply.sh ]; then
+      /usr/sbin/ipv6_apply.sh off >/dev/null 2>&1
+    fi
+    rm -f "$HARDENING_ARM_FILE" "$HARDENING_WD_PID"
+    publish_force "hardening/enabled" off
+    /usr/bin/mosquitto_pub -i "tezuka_log_hardening" -t "state/system/log" \
+      -m "hardening: rolled back (no WireGuard handshake or traffic within ${HARDENING_DEADMAN_SECS}s)" 2>/dev/null
+  ) &
+  echo $! > "$HARDENING_WD_PID"
+}
+
+publish_vpn_status () {
+  local iface=0 up=0 pubkey="" peer_pubkey="" endpoint="" allowed_ips="" handshake=0 rx=0 tx=0
+  local json upb=false ifaceb=false
+  if [ -e /sys/class/net/wg0 ]; then
+    iface=1
+    pubkey=$(wg show wg0 public-key 2>/dev/null)
+    if wg_peer_stats; then
+      peer_pubkey=$WG_PEER; endpoint=$WG_ENDPOINT; allowed_ips=$WG_ALLOWED
+      handshake=$WG_HS; rx=$WG_RX; tx=$WG_TX
+      wg_stats_fresh "$handshake" && up=1
+    fi
+  fi
   [ "$up" = 1 ] && upb=true
-  printf -v json '{"up":%s,"pubkey":"%s","peer_pubkey":"%s","endpoint":"%s","allowed_ips":"%s","latest_handshake":%s,"rx_bytes":%s,"tx_bytes":%s}' \
-    "$upb" \
+  [ "$iface" = 1 ] && ifaceb=true
+  printf -v json '{"up":%s,"iface":%s,"pubkey":"%s","peer_pubkey":"%s","endpoint":"%s","allowed_ips":"%s","latest_handshake":%s,"rx_bytes":%s,"tx_bytes":%s}' \
+    "$upb" "$ifaceb" \
     "$pubkey" "${peer_pubkey:-}" "${endpoint:-}" "${allowed_ips:-}" "${handshake:-0}" "${rx:-0}" "${tx:-0}"
   publish "vpn/status" "$json"
 }
@@ -1123,6 +1207,11 @@ parse_cmd () {
       if [ "$(fw_printenv -n wireguard_enabled 2>/dev/null)" = "1" ]; then
         /etc/init.d/S51wireguard restart
       fi
+      # The hardened firewall pins the WireGuard UDP port read at start; a new
+      # config may change ListenPort, so re-apply the rules against it.
+      if [ "$(fw_printenv -n hardening_enabled 2>/dev/null)" = "1" ]; then
+        /etc/init.d/S36hardening restart
+      fi
       publish_vpn_status &
     ;;
     classifier/enabled)
@@ -1142,6 +1231,11 @@ parse_cmd () {
           publish_force "hardening/enabled" off
           return
         fi
+        if ! wg_tunnel_ready; then
+          publish_force "hardening/enabled" off
+          return
+        fi
+        local _arm_hs="$WG_HS" _arm_rx="$WG_RX"
         # fw_setenv must complete before S36hardening reads the env
         fw_setenv hardening_enabled "1" 2>/dev/null || { publish_force "hardening/enabled" off; return; }
         if ! /etc/init.d/S36hardening start; then
@@ -1150,10 +1244,12 @@ parse_cmd () {
           return
         fi
         publish_force "hardening/enabled" on
+        arm_hardening_deadman "$_arm_hs" "$_arm_rx"
         if [ -z "$(fw_printenv -n enable_ipv6 2>/dev/null)" ] && [ -x /usr/sbin/ipv6_apply.sh ]; then
           /usr/sbin/ipv6_apply.sh on
         fi
       else
+        disarm_hardening_deadman
         fw_setenv hardening_enabled "0" 2>/dev/null || { publish_force "hardening/enabled" on; return; }
         /etc/init.d/S36hardening stop
         if [ -z "$(fw_printenv -n enable_ipv6 2>/dev/null)" ] && [ -x /usr/sbin/ipv6_apply.sh ]; then

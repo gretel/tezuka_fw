@@ -29,6 +29,12 @@ start() {
 	# github.com/mbehn1976/tezuka_fw pull/9.
 	if bash /usr/bin/wg-quick up "$WG_CONF" 2>/tmp/wireguard.log; then
 		echo "OK"
+		# Hardening may have started at boot before wg0 existed (so it could
+		# not read the real listen port, which is random when ListenPort is
+		# absent from the config). Re-apply it now that wg0 is up.
+		if [ "$(timeout 3 fw_printenv -n hardening_enabled 2>/dev/null)" = "1" ]; then
+			/etc/init.d/S36hardening restart >/dev/null 2>&1
+		fi
 	else
 		echo "FAIL"
 		cat /tmp/wireguard.log

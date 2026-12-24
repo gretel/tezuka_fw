@@ -14,7 +14,10 @@ start() {
 		return 0
 	fi
 
-	WG_PORT=$(sed -n 's/^[[:space:]]*ListenPort[[:space:]]*=[[:space:]]*\([0-9]*\).*/\1/p' "$WG_CONF" 2>/dev/null | head -n1)
+	WG_PORT=$(wg show wg0 listen-port 2>/dev/null | head -n1)
+	case "$WG_PORT" in
+		''|*[!0-9]*) WG_PORT=$(sed -n 's/^[[:space:]]*ListenPort[[:space:]]*=[[:space:]]*\([0-9]*\).*/\1/p' "$WG_CONF" 2>/dev/null | head -n1) ;;
+	esac
 	case "$WG_PORT" in
 		''|*[!0-9]*) WG_PORT=51820 ;;
 	esac

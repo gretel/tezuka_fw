@@ -665,12 +665,19 @@ function Network({ d }) {
   // VPN (WireGuard) — vpnConf is a write-only local buffer: it is sent once
   // as base64 over cmd/vpn/config and cleared, and is never populated from
   // any state/ topic (the private key must never round-trip through MQTT).
-  const [vpnOn, setVpnOn] = useS2(false);
   const [vpnConf, setVpnConf] = useS2('');
-  useE2(() => { if (d.vpnEnabled != null) setVpnOn(d.vpnEnabled === 'on'); }, [d.vpnEnabled]);
+  const vpnOn = d.vpnEnabled === 'on';
   const vpnStatus = d.vpnStatus;
-  const [hardeningOn, setHardeningOn] = useS2(false);
-  useE2(() => { if (d.hardeningEnabled != null) setHardeningOn(d.hardeningEnabled === 'on'); }, [d.hardeningEnabled]);
+  const vpnReady = !!vpnStatus?.up;
+  const hardeningOn = d.hardeningEnabled === 'on';
+  const wgReady = vpnOn && vpnReady;
+  const hardeningHint = hardeningOn
+    ? "Active. LAN interfaces allow only WireGuard UDP, DHCP and ICMPv6; SSH, Dashboard, MQTT and IIO are restricted to wg0. Recovery requires the serial console or USB mass-storage config.txt."
+    : !vpnOn
+      ? "Requires WireGuard. Enable WireGuard before enabling LAN hardening."
+      : !vpnReady
+        ? "Requires a recent WireGuard handshake (within 180 s). Establish a working tunnel before enabling LAN hardening."
+        : "Default-deny firewall for untrusted networks. LAN interfaces allow only WireGuard UDP, DHCP and ICMPv6; SSH, Dashboard, MQTT and IIO are restricted to wg0. Recovery requires the serial console or USB mass-storage config.txt.";
 
   return (
     <div className="page">
@@ -717,7 +724,7 @@ function Network({ d }) {
 
         <Card title="VPN (WireGuard)" sub="Paste a wg-quick config to connect" className="span-12">
           <Field label="Enabled">
-            <Toggle on={vpnOn} onChange={(on) => { setVpnOn(on); d.publish('vpn/enabled', on ? 'on' : 'off'); }} />
+            <Toggle on={vpnOn} onChange={(on) => d.publish('vpn/enabled', on ? 'on' : 'off')} />
           </Field>
           <Field label="Config (wg-quick .conf)" hint="Sent once when you click Save & apply — never redisplayed afterward">
             <TextArea rows={10} value={vpnConf} onChange={setVpnConf}
@@ -727,8 +734,8 @@ function Network({ d }) {
               Save &amp; apply
             </button>
           </Field>
-          <Field label="Status">
-            <Pill tone={vpnStatus?.up ? "ok" : "warn"} dot>{vpnStatus?.up ? "Connected" : "Disconnected"}</Pill>
+          <Field label="Status" hint="Connected requires a WireGuard handshake within 3 minutes">
+            <Pill tone={vpnReady ? "ok" : "warn"} dot>{vpnReady ? "Connected" : vpnStatus?.iface ? "No handshake" : "Disconnected"}</Pill>
             {vpnStatus && (
               <span className="dim mono">
                 {' '}handshake {vpnStatus.latest_handshake ? new Date(vpnStatus.latest_handshake * 1000).toLocaleTimeString() : "never"}
@@ -739,18 +746,12 @@ function Network({ d }) {
           </Field>
         </Card>
 
-        <Card title="Hardening (hostile LAN)" sub="Dual-stack default-deny firewall" className="span-12">
-          <Field label="Enabled" hint={d.vpnEnabled === 'on' ? "Only WireGuard UDP stays reachable on the LAN; SSH, Dashboard, MQTT and IIO only over wg0. Recovery via serial console or MSD config.txt." : "Enable WireGuard first"}>
-            <Toggle on={hardeningOn} disabled={d.vpnEnabled !== 'on'}
+        <Card title="LAN Hardening" sub="Default-deny firewall (IPv4/IPv6)" className="span-12">
+          <Field label="Enabled" hint={hardeningHint}>
+            <Toggle on={hardeningOn} disabled={!hardeningOn && !wgReady}
               onChange={(on) => {
-                if (on) {
-                  if (!window.confirm("Only WireGuard UDP stays reachable on the LAN. This page will disconnect until reopened at the WireGuard address. Enable hardening?")) return;
-                  setHardeningOn(true);
-                  d.publish('hardening/enabled', 'on');
-                } else {
-                  setHardeningOn(false);
-                  d.publish('hardening/enabled', 'off');
-                }
+                if (on && !window.confirm("LAN hardening blocks all LAN traffic except WireGuard UDP. This Dashboard will be unreachable until reopened through the WireGuard address. Hardening is reverted automatically if no WireGuard handshake or traffic is observed within 180 s. Enable LAN hardening?")) return;
+                d.publish('hardening/enabled', on ? 'on' : 'off');
               }} />
           </Field>
         </Card>
