@@ -1134,10 +1134,10 @@ parse_cmd () {
     network/ipv6)
       [ "$val" = "on" ] || [ "$val" = "off" ] || return
       if [ "$val" = "on" ]; then
-        fw_setenv enable_ipv6 yes 2>/dev/null &
+        fw_setenv enable_ipv6 yes 2>/dev/null
         /usr/sbin/ipv6_apply.sh on
       else
-        fw_setenv enable_ipv6 no 2>/dev/null &
+        fw_setenv enable_ipv6 no 2>/dev/null
         /usr/sbin/ipv6_apply.sh off
       fi
       publish_force "network/ipv6" "$val"
