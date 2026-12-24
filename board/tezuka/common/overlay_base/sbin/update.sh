@@ -82,6 +82,7 @@ process_ini() {
 	ini_parser $FILE "SYSTEM"
 	ini_parser $FILE "USB_ETHERNET"
 	ini_parser $FILE "TEZUKA"
+	ini_parser "$FILE" "HARDENING"
 
 	rm -f /mnt/msd/SUCCESS_ENV_UPDATE /mnt/msd/FAILED_INVALID_UBOOT_ENV /mnt/msd/CAL_STATUS
 
@@ -119,6 +120,7 @@ process_ini() {
 		echo "disable_usb_console $disable_usb_console" >> /opt/fw_set.tmp
 		echo "enable_ipv6 $enable_ipv6" >> /opt/fw_set.tmp
 		echo "tx_power_save $tx_power_save" >> /opt/fw_set.tmp
+		[ -n "$hardening_enabled" ] && echo "hardening_enabled $hardening_enabled" >> /opt/fw_set.tmp
 		fw_setenv -s /opt/fw_set.tmp
 		rm /opt/fw_set.tmp
 		flash_indication_off

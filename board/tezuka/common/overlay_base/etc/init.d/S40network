@@ -55,12 +55,25 @@ create_system_files () {
 	NFS_SERVER=$(fw_printenv -n nfs_server 2> /dev/null | tr -cd '[a-zA-Z0-9 \\/:]._-')
 	FORCE_MODEL=$(fw_printenv -n force_model 2> /dev/null || echo off | tr -cd '[a-zA-Z0-9 \\/]._-')
 	DISABLE_USB_CONSOLE=$(fw_printenv -n disable_usb_console 2> /dev/null || echo off | tr -cd '[a-zA-Z0-9 \\/]._-')
-	ENABLE_IPV6=$(fw_printenv -n enable_ipv6 2> /dev/null || echo no | tr -cd '[a-zA-Z0-9 \\/]._-')
-
-	if [ "$ENABLE_IPV6" = "yes" ]; then
-		echo 0 > /proc/sys/net/ipv6/conf/all/disable_ipv6
-	else
-		echo 1 > /proc/sys/net/ipv6/conf/all/disable_ipv6
+	HARDENING_ENABLED=$(fw_printenv -n hardening_enabled 2> /dev/null | tr -cd '[a-zA-Z0-9]._-')
+	[ -z "$HARDENING_ENABLED" ] && HARDENING_ENABLED=0
+	ENABLE_IPV6_ENV=$(fw_printenv -n enable_ipv6 2> /dev/null | tr -cd '[a-zA-Z0-9 \\/]._-')
+	ENABLE_IPV6="$ENABLE_IPV6_ENV"
+	if [ -z "$ENABLE_IPV6" ]; then
+		if [ "$HARDENING_ENABLED" = "1" ]; then
+			ENABLE_IPV6=yes
+		else
+			ENABLE_IPV6=no
+		fi
+	fi
+	if [ -d /proc/sys/net/ipv6 ]; then
+		if [ "$ENABLE_IPV6" = "yes" ]; then
+			echo 0 > /proc/sys/net/ipv6/conf/all/disable_ipv6
+			echo 0 > /proc/sys/net/ipv6/conf/default/disable_ipv6
+		else
+			echo 1 > /proc/sys/net/ipv6/conf/all/disable_ipv6
+			echo 1 > /proc/sys/net/ipv6/conf/default/disable_ipv6
+		fi
 	fi
 	TX_POWER_SAVE=$(fw_printenv -n tx_power_save 2> /dev/null || echo no | tr -cd '[a-zA-Z0-9 \\/]._-')
 
@@ -209,8 +222,14 @@ create_system_files () {
 	printf "nfs_server = %s%s\n" "$NFS_SERVER" "$CR" >> $CONF
 	printf "force_model = %s%s\n" "$FORCE_MODEL" "$CR" >> $CONF
 	printf "disable_usb_console = %s%s\n" "$DISABLE_USB_CONSOLE" "$CR" >> $CONF
-	printf "enable_ipv6 = %s%s\n" "$ENABLE_IPV6" "$CR" >> $CONF
+	printf "enable_ipv6 = %s%s\n" "$ENABLE_IPV6_ENV" "$CR" >> $CONF
 	printf "tx_power_save = %s%s\n" "$TX_POWER_SAVE" "$CR" >> $CONF
+	printf "%s\n" "$CR" >> $CONF
+	printf "[HARDENING]%s\n" "$CR" >> $CONF
+	printf "# Default-deny LAN firewall (IPv4 + IPv6); only WireGuard is reachable from the LAN.%s\n" "$CR" >> $CONF
+	printf "# Over the WireGuard tunnel: SSH, Dashboard, MQTT and IIO only.%s\n" "$CR" >> $CONF
+	printf "# 0 = off (default, stock behaviour), 1 = on. Requires a working WireGuard config.%s\n" "$CR" >> $CONF
+	printf "hardening_enabled = %s%s\n" "$HARDENING_ENABLED" "$CR" >> $CONF
 	printf "%s\n" "$CR" >> $CONF
 	### /root/info.html — static USB-MSD info page, NOT the live Dashboard
 	### at /root/index.html (which has no #TOKEN# placeholders to replace) ###
