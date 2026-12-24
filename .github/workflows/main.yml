@@ -353,7 +353,7 @@ jobs:
           # bom/ — license texts + SBOM copies for the release
           ARTIFACT="artifacts/tezuka-${{ matrix.board }}"
           mkdir -p "${ARTIFACT}/bom/licenses"
-          cp -r "${OUTPUT_DIR}/legal-info/licenses/." "${ARTIFACT}/bom/licenses/."
+          cp -R "${OUTPUT_DIR}/legal-info/licenses/." "${ARTIFACT}/bom/licenses/."
           cp "${ARTIFACT}/sbom.json" "${ARTIFACT}/bom/sbom.json"
           cp "${ARTIFACT}/sbom.xml" "${ARTIFACT}/bom/sbom.xml"
 
@@ -496,10 +496,10 @@ jobs:
             while IFS= read -r row; do
               board=$(jq -r '.board' <<<"$row")
               src="artifacts/tezuka-${board}"
-              [ -d "${src}/flash" ] && cp -r "${src}/flash/." "${staging}/flash/"
-              [ -d "${src}/sdimg" ] && cp -r "${src}/sdimg/." "${staging}/sdimg/"
+              [ -d "${src}/flash" ] && cp -R "${src}/flash/." "${staging}/flash/"
+              [ -d "${src}/sdimg" ] && cp -R "${src}/sdimg/." "${staging}/sdimg/"
               if [ "$first" = true ]; then
-                [ -d "${src}/bom" ] && cp -r "${src}/bom" "${staging}/bom"
+                [ -d "${src}/bom" ] && cp -R "${src}/bom" "${staging}/bom"
                 [ -f "${src}/README.md" ] && cp "${src}/README.md" "${staging}/README.md"
                 [ -f "${src}/LICENSE" ] && cp "${src}/LICENSE" "${staging}/LICENSE"
                 first=false
