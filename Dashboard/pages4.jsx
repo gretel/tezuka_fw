@@ -443,6 +443,12 @@ const DOCS = {
             ],
           },
           {
+            title: 'LAN Hardening card',
+            rows: [
+              ['Enabled toggle', 'Dual-stack default-deny firewall; requires a recent WireGuard handshake and reverts after 180 s without tunnel traffic.'],
+            ],
+          },
+          {
             title: 'MQTT broker card',
             rows: [
               ['Host / Port', 'Broker IP and port (1883).'],
@@ -1171,6 +1177,12 @@ const DOCS = {
               ['LAN', 'Affiche IP eth0, masque, passerelle, DNS, MAC, nom d\'hôte depuis state/net/…'],
               ['Wi-Fi', 'Réservé pour une future interface sans fil.'],
               ['USB', 'Affiche IP usb0, masque, MAC — adresse USB gadget typique Tezuka.'],
+            ],
+          },
+          {
+            title: 'Carte LAN Hardening',
+            rows: [
+              ['Interrupteur Enabled', 'Pare-feu par défaut refusant IPv4/IPv6 ; nécessite un handshake WireGuard récent et s\'annule après 180 s sans trafic tunnel.'],
             ],
           },
           {

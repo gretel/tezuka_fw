@@ -457,6 +457,10 @@ Champs éditables (données live MQTT) :
 - Host · Port (1883) · Base topic (`state/#`)
 - Pill de statut Connected/Offline + hôte MQTT
 
+### Carte LAN Hardening (12/12 colonnes)
+
+- Toggle **Enabled** (pare-feu par défaut refusant IPv4/IPv6 ; nécessite un tunnel WireGuard actif)
+
 ### Carte Service ports (5/12 colonnes)
 
 Tableau : HTTP 80 · RTSP 554 · RTMP 1935 · SSH 22 · MQTT 1883

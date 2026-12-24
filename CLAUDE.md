@@ -89,6 +89,10 @@ Boot process: FSBL → U-Boot → Linux (ADI kernel fork) → rootfs (cpio.xz ra
 3. `overlay_maia` — Maia-SDR integration
 4. `overlay_iqengine` — IQEngine integration
 
+### Hostile-LAN hardening
+
+`hardening_enabled = 1` (`[HARDENING]` in `config.txt`) starts `/etc/init.d/S36hardening`, a default-deny IPv4+IPv6 firewall leaving only WireGuard UDP and the wg0 allowlist reachable. Exposed on the Dashboard Network page via `cmd/hardening/enabled` / `state/hardening/enabled`; runtime enable requires a live WireGuard handshake and arms a 180 s dead-man rollback. `tools/test_hardening.sh` smoke-tests the toggle against a live board.
+
 ### FPGA bitstream management
 
 Bitstreams are binary blobs stored in git at `board/tezuka/<board>/bitstream/maia-iio/system_top.xsa`. The `board-fpga` package extracts `system_top.bit` from the `.xsa` zip during build.
