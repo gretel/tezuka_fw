@@ -462,7 +462,7 @@ dump_data () {
     publish "system/clkref/correction"  "n/a"
   fi
 
-  local _iface _cidr _mac _gw _dns _line _f
+  local _iface _cidr _cidr6 _mac _gw _dns _dns6 _line _f
   rd /proc/sys/kernel/hostname; publish "net/hostname" "${REPLY:-n/a}"
   # default route: the first line of /proc/net/route with destination 0,
   # gateway in little-endian hex
@@ -474,24 +474,35 @@ dump_data () {
     fi
   done < /proc/net/route 2>/dev/null
   publish "net/gateway" "${_gw:-n/a}"
-  _dns=""
+  _dns=""; _dns6=""
   if [ -r /etc/resolv.conf ]; then
     while read -r _f _line _; do
-      [ "$_f" = nameserver ] && { _dns=$_line; break; }
+      if [ "$_f" = nameserver ]; then
+        [ -z "$_dns" ] && _dns=$_line
+        case "$_line" in
+          *:*) _dns6="${_dns6:+$_dns6, }$_line" ;;
+        esac
+      fi
     done < /etc/resolv.conf
   fi
   publish "net/dns" "${_dns:-n/a}"
-  # one ip call for the IPv4 addresses of all interfaces
-  declare -A _addr4=()
+  publish "net/dns6" "${_dns6:-n/a}"
+  # one ip call each for the addresses of all interfaces
+  declare -A _addr4=() _addr6=()
   while read -r _ _iface _f _cidr _; do
     [ "$_f" = inet ] && [ -z "${_addr4[$_iface]}" ] && _addr4[$_iface]=$_cidr
   done < <(ip -o -4 addr show 2>/dev/null)
+  while read -r _ _iface _f _cidr6 _; do
+    [ "$_f" = inet6 ] && _addr6[$_iface]="${_addr6[$_iface]:+${_addr6[$_iface]}, }$_cidr6"
+  done < <(ip -o -6 addr show 2>/dev/null)
   for _iface in usb0 eth0; do
     [ -d "/sys/class/net/$_iface" ] || continue
     _cidr=${_addr4[$_iface]}
+    _cidr6=${_addr6[$_iface]}
     rd "/sys/class/net/$_iface/address"; _mac=$REPLY
     [ "$_mac" = "n/a" ] && _mac=""
     [ -n "$_cidr" ] && publish "net/$_iface/ip"   "${_cidr%%/*}"
+    publish "net/$_iface/ip6" "${_cidr6:-n/a}"
     if [ -n "$_cidr" ] && [[ "$_cidr" == */* ]]; then
       prefix_to_mask_v "${_cidr##*/}"; publish "net/$_iface/mask" "$REPLY"
     fi
