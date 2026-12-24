@@ -2,7 +2,7 @@
 #
 # Default-deny LAN firewall (IPv4 + IPv6) when hardening_enabled=1.
 # Only WireGuard UDP stays reachable from the LAN; over wg0 only SSH,
-# Dashboard, MQTT and IIO are accepted. Leave services untouched.
+# Dashboard (HTTP/HTTPS and WebSocket streams), MQTT and IIO are accepted. Leave services untouched.
 #
 
 WG_CONF="/mnt/jffs2/etc/wireguard/wg0.conf"
@@ -57,6 +57,9 @@ start() {
 -A INPUT -i wg0 -p tcp --dport 9001  -j ACCEPT
 -A INPUT -i wg0 -p tcp --dport 9002  -j ACCEPT
 -A INPUT -i wg0 -p tcp --dport 30431 -j ACCEPT
+-A INPUT -i wg0 -p tcp --dport 8080  -j ACCEPT
+-A INPUT -i wg0 -p tcp --dport 8765  -j ACCEPT
+-A INPUT -i wg0 -p tcp --dport 8766  -j ACCEPT
 COMMIT
 EOF
 	then
@@ -82,6 +85,9 @@ EOF
 -A INPUT -i wg0 -p tcp --dport 9001  -j ACCEPT
 -A INPUT -i wg0 -p tcp --dport 9002  -j ACCEPT
 -A INPUT -i wg0 -p tcp --dport 30431 -j ACCEPT
+-A INPUT -i wg0 -p tcp --dport 8080  -j ACCEPT
+-A INPUT -i wg0 -p tcp --dport 8765  -j ACCEPT
+-A INPUT -i wg0 -p tcp --dport 8766  -j ACCEPT
 COMMIT
 EOF
 		then
