@@ -15,13 +15,14 @@ TAG="# ${interface}:v6"
 [ -e "$RESOLV_CONF" ] || touch "$RESOLV_CONF"
 
 cleanup_dns () {
-	TMPFILE=$(mktemp)
+	TMPFILE=$(mktemp 2>/dev/null) || return 0
+	[ -n "$TMPFILE" ] || return 0
 	awk -v tag="$TAG" '
 		$0 == tag { skip = 1; next }
 		skip { skip = 0; next }
 		index($0, tag) && substr($0, length($0) - length(tag) + 1) == tag { next }
 		{ print }
-	' "$RESOLV_CONF" > "$TMPFILE"
+	' "$RESOLV_CONF" > "$TMPFILE" || { rm -f "$TMPFILE"; return 0; }
 	cat "$TMPFILE" > "$RESOLV_CONF"
 	rm -f "$TMPFILE"
 }
@@ -32,6 +33,9 @@ add_tagged () {
 
 case "$ACTION" in
 	deconfig)
+		if [ -n "$ipv6" ]; then
+			ip -6 addr del "$ipv6/128" dev "$interface" 2>/dev/null
+		fi
 		cleanup_dns
 		;;
 	renew|bound)
