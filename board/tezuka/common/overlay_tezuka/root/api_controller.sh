@@ -1138,15 +1138,23 @@ parse_cmd () {
           publish_force "hardening/enabled" off
           return
         fi
-        fw_setenv hardening_enabled "1" 2>/dev/null &
+        # fw_setenv must complete before S36hardening reads the env
+        fw_setenv hardening_enabled "1" 2>/dev/null
+        if ! /etc/init.d/S36hardening start; then
+          fw_setenv hardening_enabled "0" 2>/dev/null
+          publish_force "hardening/enabled" off
+          return
+        fi
         publish_force "hardening/enabled" on
-        /etc/init.d/S36hardening start
         if [ -z "$(fw_printenv -n enable_ipv6 2>/dev/null)" ] && [ -x /usr/sbin/ipv6_apply.sh ]; then
           /usr/sbin/ipv6_apply.sh on
         fi
       else
-        fw_setenv hardening_enabled "0" 2>/dev/null &
+        fw_setenv hardening_enabled "0" 2>/dev/null
         /etc/init.d/S36hardening stop
+        if [ -z "$(fw_printenv -n enable_ipv6 2>/dev/null)" ] && [ -x /usr/sbin/ipv6_apply.sh ]; then
+          /usr/sbin/ipv6_apply.sh off
+        fi
         publish_force "hardening/enabled" off
       fi
     ;;
